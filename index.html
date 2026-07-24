@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taimebaas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --paper:      #F5F0E8;
+  --paper-dark: #EDE7D9;
+  --paper-mid:  #F0EAD8;
+  --ink:        #1A1A14;
+  --ink-light:  #4A4438;
+  --ink-dim:    #8A8070;
+  --ink-faint:  #C4B9A8;
+  --green:      #2C4A1E;
+  --green-mid:  #4A7A32;
+  --green-light:#7AA860;
+  --green-pale: #D4E8C4;
+  --amber:      #8B5E1A;
+  --amber-pale: #E8D4A0;
+  --rule:       rgba(44,74,30,0.15);
+  --rule-dark:  rgba(44,74,30,0.3);
+}
+
+html, body { height: 100%; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'EB Garamond', serif;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* ── HEADER ── */
+header {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0 32px;
+  height: 64px;
+  background: var(--green);
+  position: relative;
+}
+/* subtle texture line */
+header::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--amber) 0%, var(--green-light) 50%, var(--amber) 100%);
+  opacity: 0.6;
+}
+
+.logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--paper);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.logo-sub {
+  font-family: 'EB Garamond', serif;
+  font-style: italic;
+  font-size: 13px;
+  color: rgba(245,240,232,0.55);
+  letter-spacing: 0.02em;
+}
+
+.nav-tabs {
+  display: flex;
+  gap: 2px;
+  margin-left: 32px;
+}
+.nav-tab {
+  padding: 6px 18px;
+  border-radius: 3px 3px 0 0;
+  border: none;
+  background: rgba(245,240,232,0.1);
+  color: rgba(245,240,232,0.65);
+  font-family: 'EB Garamond', serif;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.02em;
+  position: relative;
+  top: 1px;
+}
+.nav-tab:hover { background: rgba(245,240,232,0.18); color: var(--paper); }
+.nav-tab.active {
+  background: var(--paper);
+  color: var(--green);
+  font-weight: 500;
+}
+.garden-count {
+  display: inline-block;
+  background: var(--amber);
+  color: var(--paper);
+  font-size: 10px;
+  font-family: 'Inter', sans-serif;
+  border-radius: 8px;
+  padding: 1px 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.header-count {
+  margin-left: auto;
+  font-family: 'EB Garamond', serif;
+  font-style: italic;
+  font-size: 13px;
+  color: rgba(245,240,232,0.45);
+}
+
+/* ── LAYOUT ── */
+.app { display: flex; height: calc(100vh - 64px); }
+
+/* ── SIDEBAR ── */
+aside {
+  width: 230px;
+  flex-shrink: 0;
+  background: var(--paper-dark);
+  border-right: 1px solid var(--rule-dark);
+  padding: 24px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.search-wrap { position: relative; }
+.search-wrap input {
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--rule-dark);
+  border-radius: 3px;
+  padding: 8px 10px 8px 34px;
+  color: var(--ink);
+  font-family: 'EB Garamond', serif;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.search-wrap input::placeholder { color: var(--ink-faint); font-style: italic; }
+.search-wrap input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(44,74,30,0.08);
+}
+.search-icon {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  color: var(--ink-dim); font-size: 15px; pointer-events: none;
+}
+
+.filter-group {}
+.filter-label {
+  display: block;
+  font-family: 'Inter', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.filter-pills { display: flex; flex-direction: column; gap: 2px; }
+.pill {
+  display: flex; align-items: center; gap: 9px;
+  padding: 6px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-family: 'EB Garamond', serif;
+  font-size: 15px;
+  color: var(--ink-light);
+  transition: background 0.15s, color 0.15s;
+  border: none; background: none; text-align: left; width: 100%;
+}
+.pill:hover { background: rgba(44,74,30,0.06); color: var(--ink); }
+.pill.active { background: var(--green-pale); color: var(--green); }
+.pill .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.pill-count { margin-left: auto; font-size: 12px; color: var(--ink-faint); font-family: 'Inter', sans-serif; }
+
+.cat-vegetable { background: #5a8f3c; }
+.cat-herb      { background: #2a7a5a; }
+.cat-berry     { background: #8f3c6b; }
+.cat-fruit     { background: #c4954a; }
+.cat-flower    { background: #7c6abf; }
+
+/* ── MAIN ── */
+main { flex: 1; overflow-y: auto; padding: 28px 32px; }
+
+/* decorative rule at top of main */
+.main-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--rule-dark);
+}
+.main-header-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--green);
+}
+.main-header-sub {
+  font-family: 'EB Garamond', serif;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--ink-dim);
+}
+
+/* ── GRID ── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+/* ── CARD ── */
+.card {
+  background: #FDFAF4;
+  border: 1px solid var(--rule-dark);
+  border-radius: 2px;
+  padding: 16px;
+  cursor: pointer;
+  transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s;
+  position: relative;
+  /* subtle top accent line per category */
+}
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--cat-color, var(--green));
+  opacity: 0.5;
+}
+.card:hover {
+  box-shadow: 0 4px 20px rgba(44,74,30,0.12), 0 1px 4px rgba(44,74,30,0.08);
+  transform: translateY(-2px);
+  border-color: var(--rule-dark);
+}
+
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+.card-cat-badge {
+  font-family: 'Inter', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.btn-add-garden {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--rule-dark);
+  background: var(--paper);
+  color: var(--ink-dim);
+  font-size: 14px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s, color 0.15s, border-color 0.15s;
+  flex-shrink: 0;
+}
+.card:hover .btn-add-garden { opacity: 1; }
+.btn-add-garden:hover { background: var(--green); border-color: var(--green); color: var(--paper); }
+.btn-add-garden.in-garden {
+  opacity: 1;
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--paper);
+  font-size: 11px;
+}
+
+.card-et {
+  font-family: 'Playfair Display', serif;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--ink);
+  line-height: 1.3;
+  margin-bottom: 3px;
+}
+.card-latin {
+  font-family: 'EB Garamond', serif;
+  font-style: italic;
+  font-size: 13px;
+  color: var(--ink-dim);
+  margin-bottom: 12px;
+}
+
+/* mini calendar strip */
+.card-calendar {
+  display: flex;
+  gap: 2px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.cal-month {
+  flex: 1; height: 5px; border-radius: 1px;
+  background: var(--ink-faint);
+  opacity: 0.3;
+}
+.cal-month.sow     { background: var(--green-mid); opacity: 1; }
+.cal-month.harvest { background: var(--amber); opacity: 1; }
+.cal-month.both    { background: linear-gradient(90deg, var(--green-mid) 50%, var(--amber) 50%); opacity: 1; }
+
+.card-meta {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;
+}
+.meta-item {
+  font-family: 'EB Garamond', serif;
+  font-size: 13px;
+  color: var(--ink-dim);
+  display: flex; align-items: center; gap: 4px;
+}
+.meta-item::before { content: '·'; color: var(--ink-faint); }
+.meta-item:first-child::before { display: none; }
+
+/* ── STATE ── */
+.state-msg { text-align: center; padding: 80px 20px; color: var(--ink-dim); }
+.state-msg .big { font-size: 40px; margin-bottom: 14px; }
+.state-msg p { font-family: 'EB Garamond', serif; font-style: italic; font-size: 18px; }
+
+/* ── DRAWER ── */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(26,26,20,0.4);
+  z-index: 100; opacity: 0; pointer-events: none;
+  transition: opacity 0.25s;
+}
+.overlay.open { opacity: 1; pointer-events: auto; }
+
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0;
+  width: min(560px, 100vw);
+  background: var(--paper);
+  border-left: 1px solid var(--rule-dark);
+  z-index: 101;
+  transform: translateX(100%);
+  transition: transform 0.28s cubic-bezier(.4,0,.2,1);
+  overflow-y: auto;
+}
+.drawer.open { transform: translateX(0); }
+
+.drawer-inner { padding: 36px 32px; }
+
+.drawer-close {
+  position: absolute; top: 18px; right: 22px;
+  background: none; border: 1px solid var(--rule-dark);
+  color: var(--ink-dim); font-size: 16px; cursor: pointer;
+  width: 30px; height: 30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.drawer-close:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+/* decorative botanical line */
+.drawer-deco {
+  height: 3px;
+  background: linear-gradient(90deg, var(--green) 0%, var(--green-light) 60%, transparent 100%);
+  margin-bottom: 24px;
+  opacity: 0.4;
+}
+
+.drawer-cat {
+  font-family: 'Inter', sans-serif;
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--ink-dim); margin-bottom: 8px;
+}
+.drawer-et {
+  font-family: 'Playfair Display', serif;
+  font-size: 32px; font-weight: 400;
+  color: var(--ink); line-height: 1.15; margin-bottom: 6px;
+}
+.drawer-latin {
+  font-family: 'EB Garamond', serif;
+  font-style: italic; font-size: 17px;
+  color: var(--green-mid); margin-bottom: 4px;
+}
+.drawer-en {
+  font-family: 'EB Garamond', serif;
+  font-size: 14px; color: var(--ink-dim);
+  margin-bottom: 20px;
+}
+
+.drawer-add-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 20px;
+  border-radius: 2px;
+  border: 1px solid var(--green);
+  background: none; color: var(--green);
+  font-family: 'EB Garamond', serif; font-size: 16px;
+  cursor: pointer; margin-bottom: 24px;
+  transition: background 0.15s, color 0.15s;
+  letter-spacing: 0.02em;
+}
+.drawer-add-btn:hover,
+.drawer-add-btn.added { background: var(--green); color: var(--paper); }
+
+.drawer-desc {
+  font-family: 'EB Garamond', serif;
+  font-size: 16px; line-height: 1.75; color: var(--ink-light);
+  margin-bottom: 28px;
+  padding-left: 16px;
+  border-left: 2px solid var(--rule-dark);
+}
+
+/* section divider */
+.drawer-section {
+  margin-bottom: 24px;
+}
+.drawer-section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 13px; font-style: italic;
+  color: var(--green);
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule-dark);
+  display: flex; align-items: center; gap: 8px;
+}
+.drawer-section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+
+/* calendar in drawer */
+.cal-bar { display: grid; grid-template-columns: repeat(12,1fr); gap: 3px; }
+.cal-bar .cb {
+  height: 28px; border-radius: 2px;
+  background: var(--paper-dark);
+  border: 1px solid var(--rule);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Inter', sans-serif; font-size: 8px;
+  color: var(--ink-faint); letter-spacing: 0;
+  transition: background 0.2s;
+}
+.cal-bar .cb.sow     { background: var(--green-pale); border-color: var(--green-mid); color: var(--green); font-weight: 500; }
+.cal-bar .cb.harvest { background: var(--amber-pale); border-color: var(--amber); color: var(--amber); font-weight: 500; }
+.cal-bar .cb.both    { background: linear-gradient(180deg, var(--green-pale) 50%, var(--amber-pale) 50%); border-color: var(--green-mid); color: var(--green); }
+
+.cal-legend { display: flex; gap: 16px; margin-top: 8px; }
+.cal-legend-item { display: flex; align-items: center; gap: 6px; font-family: 'EB Garamond', serif; font-size: 14px; color: var(--ink-dim); }
+.cal-legend-dot { width: 10px; height: 10px; border-radius: 2px; border: 1px solid; }
+.cal-legend-dot.sow { background: var(--green-pale); border-color: var(--green-mid); }
+.cal-legend-dot.har { background: var(--amber-pale); border-color: var(--amber); }
+
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.info-item {}
+.info-key {
+  font-family: 'Inter', sans-serif;
+  font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--ink-dim); margin-bottom: 3px;
+}
+.info-val {
+  font-family: 'EB Garamond', serif;
+  font-size: 16px; color: var(--ink);
+}
+
+.tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag {
+  font-family: 'EB Garamond', serif;
+  font-style: italic;
+  font-size: 14px; padding: 3px 10px;
+  border-radius: 2px;
+  background: var(--paper-dark);
+  color: var(--ink-light);
+  border: 1px solid var(--rule-dark);
+}
+.tag.green { background: var(--green-pale); border-color: rgba(74,122,50,0.3); color: var(--green); }
+.tag.red   { background: #f8e8e4; border-color: rgba(180,80,60,0.2); color: #8B3020; }
+
+.source-note {
+  font-family: 'EB Garamond', serif;
+  font-style: italic; font-size: 13px;
+  color: var(--ink-dim);
+  margin-top: 24px; padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+/* ══ GARDEN BLUEPRINT ══ */
+#viewGarden { display: none; flex-direction: column; height: 100%; }
+
+.garden-toolbar {
+  display: flex; align-items: center; gap: 16px;
+  padding: 16px 32px;
+  border-bottom: 1px solid var(--rule-dark);
+  background: var(--paper-dark);
+  flex-shrink: 0;
+}
+.garden-toolbar h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px; font-weight: 400;
+  color: var(--ink);
+}
+.garden-toolbar-right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+
+.blueprint-legend {
+  display: flex; align-items: center; gap: 16px;
+  font-family: 'EB Garamond', serif; font-size: 14px; color: var(--ink-dim);
+}
+.blueprint-legend span { display: flex; align-items: center; gap: 6px; }
+.bp-dot { width: 10px; height: 10px; border-radius: 2px; border: 1px solid; display: inline-block; }
+
+.btn-clear {
+  padding: 5px 14px;
+  border-radius: 2px;
+  border: 1px solid var(--rule-dark);
+  background: none;
+  color: var(--ink-dim);
+  font-family: 'EB Garamond', serif;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-clear:hover { border-color: #8B3020; color: #8B3020; }
+
+.blueprint-wrap { flex: 1; overflow: auto; padding: 28px 32px; }
+
+.empty-garden {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100%; color: var(--ink-dim); text-align: center; gap: 14px;
+}
+.empty-garden .big { font-size: 52px; }
+.empty-garden p { font-family: 'Playfair Display', serif; font-style: italic; font-size: 20px; color: var(--ink-light); }
+.empty-garden .hint { font-family: 'EB Garamond', serif; font-style: italic; font-size: 15px; color: var(--ink-dim); }
+
+.blueprint-table { border-collapse: collapse; width: 100%; min-width: 700px; }
+.blueprint-table th {
+  font-family: 'Inter', sans-serif;
+  font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--ink-dim); font-weight: 400;
+  padding: 8px 3px; text-align: center;
+  border-bottom: 2px solid var(--rule-dark);
+  position: sticky; top: 0; background: var(--paper); z-index: 1;
+}
+.blueprint-table th.col-name {
+  text-align: left; padding-left: 0; min-width: 180px;
+  position: sticky; left: 0; background: var(--paper); z-index: 2;
+}
+.blueprint-table th.cur-month { color: var(--green); }
+
+.blueprint-table td { padding: 3px; vertical-align: middle; }
+.blueprint-table tbody tr {
+  border-bottom: 1px solid var(--rule);
+  transition: background 0.1s;
+}
+.blueprint-table tbody tr:hover td { background: rgba(44,74,30,0.04); }
+.blueprint-table tbody tr:hover td.bp-plant-name { background: var(--paper); }
+
+.bp-plant-name {
+  position: sticky; left: 0; background: var(--paper);
+  padding-right: 16px; padding-left: 0; z-index: 1;
+}
+.bp-plant-name-inner { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.bp-cat-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.bp-name-et {
+  font-family: 'Playfair Display', serif;
+  font-size: 14px; color: var(--ink); white-space: nowrap;
+}
+.bp-name-latin {
+  font-family: 'EB Garamond', serif;
+  font-style: italic; font-size: 11px; color: var(--ink-dim); white-space: nowrap;
+}
+
+.bp-remove {
+  background: none; border: none; color: var(--ink-faint);
+  font-size: 13px; cursor: pointer; padding: 2px 4px;
+  border-radius: 2px; line-height: 1; opacity: 0;
+  transition: opacity 0.15s, color 0.15s;
+}
+.blueprint-table tr:hover .bp-remove { opacity: 1; }
+.bp-remove:hover { color: #8B3020; }
+
+.bp-block {
+  height: 24px; border-radius: 2px; width: 100%;
+}
+.bp-block.sow     { background: var(--green-pale); border: 1px solid rgba(74,122,50,0.4); }
+.bp-block.harvest { background: var(--amber-pale); border: 1px solid rgba(139,94,26,0.3); }
+.bp-block.both    { background: linear-gradient(180deg,var(--green-pale) 50%,var(--amber-pale) 50%); border: 1px solid rgba(74,122,50,0.4); }
+.bp-block.empty   { background: transparent; border: none; }
+
+.blueprint-table td.cur-month-col { background: rgba(44,74,30,0.04); }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--ink-faint); border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    Taimebaas
+    <span class="logo-sub">Eesti koduaedniku kultuurliikide andmebaas</span>
+  </div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" id="tabCatalog">Kataloog</button>
+    <button class="nav-tab" id="tabGarden">
+      Minu aed
+      <span class="garden-count" id="gardenCount" style="display:none">0</span>
+    </button>
+  </nav>
+  <div class="header-count" id="headerCount"></div>
+</header>
+
+<div class="app">
+  <aside id="sidebar">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input type="text" id="searchInput" placeholder="Otsi taime…">
+    </div>
+
+    <div class="filter-group">
+      <span class="filter-label">Kategooria</span>
+      <div class="filter-pills" id="catPills">
+        <button class="pill active" data-cat="all"><span class="dot" style="background:var(--ink-dim)"></span>Kõik<span class="pill-count" id="cnt-all"></span></button>
+        <button class="pill" data-cat="vegetable"><span class="dot cat-vegetable"></span>Köögiviljad<span class="pill-count" id="cnt-vegetable"></span></button>
+        <button class="pill" data-cat="herb"><span class="dot cat-herb"></span>Ürdid<span class="pill-count" id="cnt-herb"></span></button>
+        <button class="pill" data-cat="berry"><span class="dot cat-berry"></span>Marjad<span class="pill-count" id="cnt-berry"></span></button>
+        <button class="pill" data-cat="fruit"><span class="dot cat-fruit"></span>Puuviljad<span class="pill-count" id="cnt-fruit"></span></button>
+        <button class="pill" data-cat="flower"><span class="dot cat-flower"></span>Lilled<span class="pill-count" id="cnt-flower"></span></button>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <span class="filter-label">Valgus</span>
+      <div class="filter-pills" id="lightPills">
+        <button class="pill active" data-light="all"><span class="dot" style="background:var(--ink-dim)"></span>Kõik</button>
+        <button class="pill" data-light="full_sun"><span class="dot" style="background:#c4a020"></span>Täispäike</button>
+        <button class="pill" data-light="part_shade"><span class="dot" style="background:#7a9050"></span>Poolvarjus</button>
+        <button class="pill" data-light="full_shade"><span class="dot" style="background:#4a6040"></span>Varjus</button>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <span class="filter-label">Niiskus</span>
+      <div class="filter-pills" id="moistPills">
+        <button class="pill active" data-moist="all"><span class="dot" style="background:var(--ink-dim)"></span>Kõik</button>
+        <button class="pill" data-moist="dry"><span class="dot" style="background:#c4a055"></span>Kuiv</button>
+        <button class="pill" data-moist="moist"><span class="dot" style="background:#4a7fa0"></span>Niiske</button>
+        <button class="pill" data-moist="wet"><span class="dot" style="background:#2a5f80"></span>Märg</button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="mainContent">
+    <div class="state-msg"><div class="big">🌿</div><p>Laen taimi…</p></div>
+  </main>
+
+  <div id="viewGarden">
+    <div class="garden-toolbar">
+      <h2>Minu aed — kasvuplaan</h2>
+      <div class="garden-toolbar-right">
+        <div class="blueprint-legend">
+          <span><span class="bp-dot" style="background:var(--green-pale);border-color:rgba(74,122,50,0.4)"></span>Külv / kasvamine</span>
+          <span><span class="bp-dot" style="background:var(--amber-pale);border-color:rgba(139,94,26,0.3)"></span>Koristus</span>
+        </div>
+        <button class="btn-clear" id="btnClearGarden">Tühjenda</button>
+      </div>
+    </div>
+    <div class="blueprint-wrap" id="blueprintWrap">
+      <div class="empty-garden" id="emptyGarden">
+        <div class="big">🪴</div>
+        <p>Sinu aed on veel tühi.</p>
+        <div class="hint">Lisa taimi kataloogist — klõpsa kaardil ⊕ nupule.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="drawer" id="drawer">
+  <button class="drawer-close" id="drawerClose">✕</button>
+  <div class="drawer-inner" id="drawerContent"></div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://ycepfhrkqkgvtmnvuqgk.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InljZXBmaHJrcWtndnRtbnZ1cWdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzMjEwOTUsImV4cCI6MjA5Nzg5NzA5NX0.tlY69ATQn0koxEqMdbIcRq4sEBErxU1oUY1AxoofDsI';
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const MONTHS     = ['J','V','M','A','M','J','J','A','S','O','N','D'];
+const MONTH_FULL = ['Jaanuar','Veebruar','Märts','Aprill','Mai','Juuni','Juuli','August','September','Oktober','November','Detsember'];
+const CUR_MONTH  = new Date().getMonth() + 1;
+
+const CAT_ET    = { vegetable:'Köögivili', herb:'Ürdi', berry:'Marja', fruit:'Puuvili', flower:'Lill' };
+const CAT_COLOR = { vegetable:'#5a8f3c', herb:'#2a7a5a', berry:'#8f3c6b', fruit:'#c4954a', flower:'#7c6abf' };
+const LIGHT_ET  = { full_sun:'Täispäike', part_shade:'Poolvarjus', full_shade:'Varjus' };
+const MOIST_ET  = { dry:'Kuiv', moist:'Niiske', wet:'Märg' };
+
+let allPlants  = [];
+let filters    = { cat:'all', light:'all', moist:'all', q:'' };
+let gardenIds  = new Set(JSON.parse(localStorage.getItem('taimebaas_garden') || '[]'));
+let activeView = 'catalog';
+
+function saveGarden() { localStorage.setItem('taimebaas_garden', JSON.stringify([...gardenIds])); }
+function addToGarden(id)    { gardenIds.add(id);    saveGarden(); updateGardenUI(); }
+function removeFromGarden(id){ gardenIds.delete(id); saveGarden(); updateGardenUI(); }
+function toggleGarden(id)   { gardenIds.has(id) ? removeFromGarden(id) : addToGarden(id); }
+
+function updateGardenUI() {
+  const cnt = gardenIds.size;
+  const badge = document.getElementById('gardenCount');
+  badge.textContent = cnt;
+  badge.style.display = cnt > 0 ? 'inline-block' : 'none';
+  document.querySelectorAll('.btn-add-garden').forEach(btn => {
+    const id = Number(btn.dataset.id);
+    const inG = gardenIds.has(id);
+    btn.classList.toggle('in-garden', inG);
+    btn.title = inG ? 'Eemalda aiast' : 'Lisa aeda';
+    btn.textContent = inG ? '✓' : '+';
+  });
+  if (activeView === 'garden') renderBlueprint();
+}
+
+async function load() {
+  const { data, error } = await db
+    .from('cultivated_plants')
+    .select('*')
+    .order('estonian_name');
+  if (error) {
+    document.getElementById('mainContent').innerHTML =
+      `<div class="state-msg"><div class="big">⚠️</div><p>Andmebaasi ühendus ebaõnnestus.</p></div>`;
+    return;
+  }
+  allPlants = data;
+  updateCounts();
+  render();
+  updateGardenUI();
+}
+
+function updateCounts() {
+  document.getElementById('cnt-all').textContent = allPlants.length;
+  ['vegetable','herb','berry','fruit','flower'].forEach(c => {
+    const el = document.getElementById('cnt-' + c);
+    if (el) el.textContent = allPlants.filter(p => p.category === c).length;
+  });
+}
+
+function filtered() {
+  return allPlants.filter(p => {
+    if (filters.cat   !== 'all' && p.category !== filters.cat)   return false;
+    if (filters.light !== 'all' && p.light    !== filters.light) return false;
+    if (filters.moist !== 'all' && p.moisture !== filters.moist) return false;
+    if (filters.q) {
+      const q = filters.q.toLowerCase();
+      const hay = [p.estonian_name, p.latin_name, p.english_name].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function calBarMini(sow, harvest) {
+  return MONTHS.map((_, i) => {
+    const m = i + 1;
+    const s = sow?.includes(m), h = harvest?.includes(m);
+    const cls = s && h ? 'both' : s ? 'sow' : h ? 'harvest' : '';
+    return `<div class="cal-month ${cls}"></div>`;
+  }).join('');
+}
+
+function calBarFull(sow, harvest) {
+  return MONTHS.map((lbl, i) => {
+    const m = i + 1;
+    const s = sow?.includes(m), h = harvest?.includes(m);
+    const cls = s && h ? 'both' : s ? 'sow' : h ? 'harvest' : '';
+    return `<div class="cb ${cls}">${lbl}</div>`;
+  }).join('');
+}
+
+function tagList(arr, cls = '') {
+  if (!arr || !arr.length) return '<span style="color:var(--ink-faint);font-style:italic">—</span>';
+  return arr.map(t => `<span class="tag ${cls}">${t}</span>`).join('');
+}
+
+function renderCard(p) {
+  const inG  = gardenIds.has(p.id);
+  const col  = CAT_COLOR[p.category] || '#5a8f3c';
+  const meta = [
+    p.light    ? LIGHT_ET[p.light]    : null,
+    p.moisture ? MOIST_ET[p.moisture] : null,
+    p.days_to_harvest ? p.days_to_harvest + ' päeva' : null
+  ].filter(Boolean);
+
+  return `
+    <div class="card" data-id="${p.id}" style="--cat-color:${col}">
+      <div class="card-top">
+        <div class="card-cat-badge">${CAT_ET[p.category] || p.category}</div>
+        <button class="btn-add-garden ${inG?'in-garden':''}" data-id="${p.id}" title="${inG?'Eemalda aiast':'Lisa aeda'}">${inG?'✓':'+'}</button>
+      </div>
+      <div class="card-et">${p.estonian_name || '—'}</div>
+      <div class="card-latin">${p.latin_name}</div>
+      <div class="card-meta">
+        ${meta.map(m => `<span class="meta-item">${m}</span>`).join('')}
+      </div>
+      <div class="card-calendar">${calBarMini(p.sowing_period, p.harvest_period)}</div>
+    </div>`;
+}
+
+function render() {
+  const plants = filtered();
+  const main   = document.getElementById('mainContent');
+  document.getElementById('headerCount').textContent = `${plants.length} taime`;
+
+  if (!plants.length) {
+    main.innerHTML = `<div class="state-msg"><div class="big">🔍</div><p>Ühtegi taime ei leitud.</p></div>`;
+    return;
+  }
+
+  // Group by category
+  const order = ['vegetable','herb','berry','fruit','flower'];
+  const groups = {};
+  order.forEach(c => groups[c] = []);
+  plants.forEach(p => { if (groups[p.category]) groups[p.category].push(p); });
+
+  let html = '';
+  const activeFilter = filters.cat !== 'all';
+
+  if (activeFilter) {
+    html = `<div class="grid">${plants.map(renderCard).join('')}</div>`;
+  } else {
+    const CAT_NAME = { vegetable:'Köögiviljad', herb:'Ürdid', berry:'Marjad', fruit:'Puuviljad', flower:'Lilled' };
+    order.forEach(cat => {
+      if (!groups[cat].length) return;
+      html += `
+        <div class="main-header">
+          <div class="main-header-title">${CAT_NAME[cat]}</div>
+          <div class="main-header-sub">${groups[cat].length} liiki</div>
+        </div>
+        <div class="grid" style="margin-bottom:32px">${groups[cat].map(renderCard).join('')}</div>`;
+    });
+  }
+
+  main.innerHTML = html;
+
+  main.querySelectorAll('.card').forEach(el => {
+    el.addEventListener('click', e => {
+      if (e.target.closest('.btn-add-garden')) return;
+      openDrawer(allPlants.find(x => x.id == el.dataset.id));
+    });
+  });
+  main.querySelectorAll('.btn-add-garden').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      toggleGarden(Number(btn.dataset.id));
+    });
+  });
+}
+
+function renderBlueprint() {
+  const wrap  = document.getElementById('blueprintWrap');
+  const empty = document.getElementById('emptyGarden');
+
+  if (gardenIds.size === 0) {
+    wrap.innerHTML = '';
+    wrap.appendChild(empty);
+    empty.style.display = 'flex';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const catOrder = ['vegetable','herb','berry','fruit','flower'];
+  const plants = allPlants
+    .filter(p => gardenIds.has(p.id))
+    .sort((a,b) => {
+      const ci = catOrder.indexOf(a.category) - catOrder.indexOf(b.category);
+      if (ci) return ci;
+      return (a.estonian_name||'').localeCompare(b.estonian_name||'');
+    });
+
+  const headerCells = MONTHS.map((m, i) => {
+    const isCur = (i+1) === CUR_MONTH;
+    return `<th class="${isCur?'cur-month':''}" title="${MONTH_FULL[i]}">${m}</th>`;
+  }).join('');
+
+  const rows = plants.map(p => {
+    const cells = MONTHS.map((_, i) => {
+      const m   = i + 1;
+      const s   = p.sowing_period?.includes(m);
+      const h   = p.harvest_period?.includes(m);
+      const cls = s && h ? 'both' : s ? 'sow' : h ? 'harvest' : 'empty';
+      const isCur = m === CUR_MONTH;
+      const title = s&&h?'Külv + koristus':s?'Külviperiood':h?'Koristusperiood':'';
+      return `<td class="${isCur?'cur-month-col':''}"><div class="bp-block ${cls}" title="${title}"></div></td>`;
+    }).join('');
+    const dot = CAT_COLOR[p.category] || '#888';
+    return `
+      <tr data-id="${p.id}">
+        <td class="bp-plant-name">
+          <div class="bp-plant-name-inner">
+            <button class="bp-remove" data-id="${p.id}" title="Eemalda aiast">✕</button>
+            <span class="bp-cat-dot" style="background:${dot}"></span>
+            <div>
+              <div class="bp-name-et">${p.estonian_name||p.latin_name}</div>
+              <div class="bp-name-latin">${p.latin_name}</div>
+            </div>
+          </div>
+        </td>
+        ${cells}
+      </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <table class="blueprint-table">
+      <thead><tr><th class="col-name">Taim</th>${headerCells}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+
+  wrap.querySelectorAll('.bp-remove').forEach(btn => {
+    btn.addEventListener('click', () => removeFromGarden(Number(btn.dataset.id)));
+  });
+}
+
+function openDrawer(p) {
+  if (!p) return;
+  const inG  = gardenIds.has(p.id);
+  const desc = p.description_et || p.description_en || '';
+  const src  = p.description_source ? `<div class="source-note">Allikas: ${p.description_source}</div>` : '';
+
+  const html = `
+    <div class="drawer-deco"></div>
+    <div class="drawer-cat">${CAT_ET[p.category]||p.category}</div>
+    <div class="drawer-et">${p.estonian_name||p.latin_name}</div>
+    <div class="drawer-latin">${p.latin_name}</div>
+    ${p.english_name?`<div class="drawer-en">${p.english_name}</div>`:''}
+    <button class="drawer-add-btn ${inG?'added':''}" id="drawerGardenBtn" data-id="${p.id}">
+      ${inG ? '✓ Aias' : '+ Lisa aeda'}
+    </button>
+    ${desc?`<div class="drawer-desc">${desc}</div>`:''}
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Kasvukalender</div>
+      <div class="cal-bar">${calBarFull(p.sowing_period, p.harvest_period)}</div>
+      <div class="cal-legend">
+        <div class="cal-legend-item"><div class="cal-legend-dot sow"></div>Külviperiood</div>
+        <div class="cal-legend-item"><div class="cal-legend-dot har"></div>Koristusperiood</div>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Kasvatusnõuded</div>
+      <div class="info-grid">
+        <div class="info-item"><div class="info-key">Valgus</div><div class="info-val">${LIGHT_ET[p.light]||p.light||'—'}</div></div>
+        <div class="info-item"><div class="info-key">Niiskus</div><div class="info-val">${MOIST_ET[p.moisture]||p.moisture||'—'}</div></div>
+        <div class="info-item"><div class="info-key">Valmimisaeg</div><div class="info-val">${p.days_to_harvest?p.days_to_harvest+' päeva':'—'}</div></div>
+        <div class="info-item"><div class="info-key">Mulla pH</div><div class="info-val">${p.soil_ph_min&&p.soil_ph_max?p.soil_ph_min+'–'+p.soil_ph_max:'—'}</div></div>
+        <div class="info-item"><div class="info-key">Talvekindlus (tsoon)</div><div class="info-val">${p.hardiness_zone_min??'—'}</div></div>
+        <div class="info-item"><div class="info-key">Söödavad osad</div><div class="info-val">${(p.edible_parts||[]).join(', ')||'—'}</div></div>
+      </div>
+    </div>
+
+    ${p.watering||p.fertilization?`
+    <div class="drawer-section">
+      <div class="drawer-section-title">Hooldus</div>
+      ${p.watering?`<div class="info-item" style="margin-bottom:10px"><div class="info-key">Kastmine</div><div class="info-val" style="font-size:15px">${p.watering}</div></div>`:''}
+      ${p.fertilization?`<div class="info-item"><div class="info-key">Väetamine</div><div class="info-val" style="font-size:15px">${p.fertilization}</div></div>`:''}
+    </div>`:''}
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Kompanjonistamine</div>
+      <div style="margin-bottom:12px"><div class="info-key" style="margin-bottom:6px">Sobivad naabrid</div><div class="tag-list">${tagList(p.companion_plants,'green')}</div></div>
+      <div><div class="info-key" style="margin-bottom:6px">Väldi kõrval</div><div class="tag-list">${tagList(p.avoid_planting_with,'red')}</div></div>
+    </div>
+
+    ${p.common_pests&&p.common_pests.length?`
+    <div class="drawer-section">
+      <div class="drawer-section-title">Kahjurid</div>
+      <div class="tag-list">${tagList(p.common_pests)}</div>
+    </div>`:''}
+
+    ${p.variety_notes||p.notes?`
+    <div class="drawer-section">
+      <div class="drawer-section-title">Märkused</div>
+      ${p.variety_notes?`<div style="font-family:'EB Garamond',serif;font-size:15px;margin-bottom:8px">${p.variety_notes}</div>`:''}
+      ${p.notes?`<div style="font-family:'EB Garamond',serif;font-size:15px">${p.notes}</div>`:''}</div>`:''}
+    ${src}`;
+
+  document.getElementById('drawerContent').innerHTML = html;
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+
+  document.getElementById('drawerGardenBtn').addEventListener('click', () => {
+    toggleGarden(p.id);
+    const btn = document.getElementById('drawerGardenBtn');
+    const now = gardenIds.has(p.id);
+    btn.textContent = now ? '✓ Aias' : '+ Lisa aeda';
+    btn.classList.toggle('added', now);
+  });
+}
+
+function closeDrawer() {
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+}
+
+function showView(view) {
+  activeView = view;
+  const cat = view === 'catalog';
+  document.getElementById('sidebar').style.display     = cat ? '' : 'none';
+  document.getElementById('mainContent').style.display = cat ? '' : 'none';
+  document.getElementById('viewGarden').style.display  = cat ? 'none' : 'flex';
+  document.getElementById('tabCatalog').classList.toggle('active', cat);
+  document.getElementById('tabGarden').classList.toggle('active', !cat);
+  document.getElementById('headerCount').style.display = cat ? '' : 'none';
+  if (!cat) renderBlueprint();
+}
+
+document.getElementById('tabCatalog').addEventListener('click', () => showView('catalog'));
+document.getElementById('tabGarden').addEventListener('click',  () => showView('garden'));
+
+document.getElementById('catPills').addEventListener('click', e => {
+  const btn = e.target.closest('[data-cat]'); if (!btn) return;
+  document.querySelectorAll('[data-cat]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); filters.cat = btn.dataset.cat; render();
+});
+document.getElementById('lightPills').addEventListener('click', e => {
+  const btn = e.target.closest('[data-light]'); if (!btn) return;
+  document.querySelectorAll('[data-light]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); filters.light = btn.dataset.light; render();
+});
+document.getElementById('moistPills').addEventListener('click', e => {
+  const btn = e.target.closest('[data-moist]'); if (!btn) return;
+  document.querySelectorAll('[data-moist]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); filters.moist = btn.dataset.moist; render();
+});
+document.getElementById('searchInput').addEventListener('input', e => { filters.q = e.target.value.trim(); render(); });
+document.getElementById('btnClearGarden').addEventListener('click', () => {
+  if (confirm('Tühjendad kogu aia?')) { gardenIds.clear(); saveGarden(); updateGardenUI(); renderBlueprint(); }
+});
+document.getElementById('overlay').addEventListener('click', closeDrawer);
+document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+load();
+</script>
+</body>
+</html>
